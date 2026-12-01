@@ -35,6 +35,18 @@ namespace agx::nav
 
         try
         {
+            // Read the override before opening the socket; the platform may use a different CAN bus.
+            if (m_node) {
+                if (!m_node->has_parameter("interface")) {
+                    m_node->declare_parameter<std::string>("interface", "can0");
+                }
+                m_interface = m_node->get_parameter("interface").as_string();
+                if (m_interface.empty() || m_interface.length() >= IFNAMSIZ) {
+                    throw std::invalid_argument("CAN interface must contain 1 to IFNAMSIZ-1 characters");
+                }
+                RCLCPP_INFO(m_node->get_logger(), "Using CAN interface: %s", m_interface.c_str());
+            }
+
             if (init_can() && init_frame()) {
                 m_initialized = true;
                 if (m_node) {
